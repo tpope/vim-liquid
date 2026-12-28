@@ -18,6 +18,8 @@ unlet! b:did_indent
 if &l:indentexpr == ''
   if &l:cindent
     let &l:indentexpr = 'cindent(v:lnum)'
+  elseif get(b:, 'liquid_subtype', '') ==# 'markdown'
+    let &l:indentexpr = 's:markdown_indent(v:lnum)'
   else
     let &l:indentexpr = 'indent(prevnonblank(v:lnum-1))'
   endif
@@ -39,6 +41,16 @@ endif
 function! s:count(string, pattern) abort
   let string = substitute(a:string,'\C'.a:pattern,"\n",'g')
   return strlen(substitute(string,"[^\n]",'','g'))
+endfunction
+
+function! s:markdown_indent(lnum) abort
+  let prev = prevnonblank(a:lnum - 1)
+  " When wrapping a list item, the formatter may have added a hanging indent.
+  if mode() ==# 'i' && &l:formatoptions =~# 'n' && !empty(&l:formatlistpat)
+        \ && getline(prev) =~# &l:formatlistpat
+    return max([indent(prev), indent(a:lnum)])
+  endif
+  return indent(prev)
 endfunction
 
 function! GetLiquidIndent(...) abort
